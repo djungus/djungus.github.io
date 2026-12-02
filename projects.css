@@ -160,6 +160,24 @@
 .add-card-inner { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; color: var(--text-muted); transition: var(--transition); }
 .add-card:hover .add-card-inner { color: var(--accent-2); }
 
+/* ========== DISCONTINUED PROJECTS ========== */
+.discontinued { margin-top: 3rem; }
+.discontinued-summary {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  list-style: none; cursor: pointer; user-select: none;
+  font-size: 0.95rem; font-weight: 600; color: var(--text-secondary);
+  padding: 0.5rem 0; transition: var(--transition);
+}
+.discontinued-summary::-webkit-details-marker { display: none; }
+.discontinued-summary:hover { color: var(--text-primary); }
+.discontinued-count {
+  font-family: var(--mono); font-size: 0.7rem; color: var(--text-muted);
+  padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid var(--border-hover);
+}
+.discontinued-chevron { transition: transform 0.25s ease; }
+.discontinued[open] .discontinued-chevron { transform: rotate(180deg); }
+.discontinued > .projects-grid { margin-top: 1.25rem; }
+
 /* ========== RESPONSIVE ========== */
 @media (max-width: 768px) {
   .projects-grid { grid-template-columns: 1fr; }
