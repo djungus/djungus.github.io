@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendar Builder | djungus</title>
+  <meta name="description" content="Turn a list of deadlines into a calendar of when to start each requirement, like asking for recommendation letters.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="calendar.css">
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+
+  <!-- Navigation -->
+  <nav id="navbar">
+    <div class="nav-inner">
+      <a href="index.html" class="nav-logo">djungus<span class="logo-dot">.</span></a>
+      <div class="nav-links">
+        <a href="projects.html" class="nav-link">Projects</a>
+        <a href="writing.html" class="nav-link">Writing</a>
+        <a href="reading.html" class="nav-link">Reading</a>
+      </div>
+      <button id="nav-toggle" class="nav-toggle" aria-label="Toggle navigation">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+    <div class="mobile-menu" id="mobile-menu">
+      <a href="projects.html" class="mobile-link">Projects</a>
+      <a href="writing.html" class="mobile-link">Writing</a>
+      <a href="reading.html" class="mobile-link">Reading</a>
+    </div>
+  </nav>
+
+  <header class="cal-hero">
+    <span class="section-tag">TOOL</span>
+    <h1 class="cal-title">Calendar Builder</h1>
+    <p class="cal-subtitle">List your deadlines and what each one needs. The calendar works out when to start, like when to ask for a recommendation letter. Everything stays in your browser.</p>
+  </header>
+
+  <main class="cal-main">
+    <!-- Actions -->
+    <div class="cal-actions">
+      <button id="add-button" class="primary-button">+ Add deadline</button>
+      <button id="import-button">Import CSV</button>
+      <input type="file" id="csv-input" accept=".csv,text/csv" hidden>
+      <button id="export-csv-button">Export CSV</button>
+      <button id="export-ics-button">Add to calendar app (.ics)</button>
+      <button id="template-button">Download template</button>
+      <button id="clear-button" class="danger-text">Clear all</button>
+    </div>
+    <p id="status-message" class="status-message" role="status"></p>
+
+    <details class="panel-card help-card">
+      <summary>CSV format</summary>
+      <p>One row per deadline. Columns can be in any order; only <code>name</code> and <code>deadline</code> are required.</p>
+      <table class="help-table">
+        <tr><th>name</th><td>What the deadline is for, e.g. <em>Summer Research Fellowship</em></td></tr>
+        <tr><th>deadline</th><td>Date, as <code>2027-01-15</code> or <code>1/15/2027</code></td></tr>
+        <tr><th>category</th><td>Any grouping, e.g. <em>Internship</em>, <em>Scholarship</em></td></tr>
+        <tr><th>location</th><td>e.g. <em>Boston, MA</em> or <em>Remote</em></td></tr>
+        <tr><th>pay</th><td>Hourly pay in dollars, e.g. <code>25</code>; <code>0</code> for unpaid</td></tr>
+        <tr><th>requirements</th><td>Separated by <code>;</code>. Write <code>Type: detail</code>, add <code>@21</code> to start 21 days before instead of the default, and start with <code>[x]</code> once done. e.g. <code>Letter: Prof. Smith; Transcript; [x] Essay @21</code></td></tr>
+        <tr><th>blurb</th><td>A short note</td></tr>
+        <tr><th>link</th><td>A web address for the listing</td></tr>
+      </table>
+    </details>
+
+    <!-- Empty state -->
+    <section id="empty-state" class="panel-card empty-state" hidden>
+      <h2>No deadlines yet</h2>
+      <p>Add one, import a CSV, or try it with example data.</p>
+      <button id="example-button" class="primary-button">Load example</button>
+    </section>
+
+    <!-- Calendar -->
+    <div id="calendar-area" hidden>
+      <div class="cal-toolbar">
+        <div class="month-nav">
+          <button id="prev-month" aria-label="Previous month">&larr;</button>
+          <h2 id="month-label"></h2>
+          <button id="next-month" aria-label="Next month">&rarr;</button>
+          <button id="today-button">Today</button>
+        </div>
+        <div class="toolbar-right">
+          <label for="color-by">Color by</label>
+          <select id="color-by">
+            <option value="category">Category</option>
+            <option value="location">Location</option>
+            <option value="pay">Pay</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="legend" class="legend"></div>
+
+      <div class="cal-layout">
+        <section class="calendar-card">
+          <div class="weekdays">
+            <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+          </div>
+          <div id="calendar-grid" class="calendar-grid"></div>
+        </section>
+
+        <aside class="side-panel">
+          <section id="detail-panel" class="panel-card" hidden></section>
+          <section class="panel-card">
+            <h3>Coming up</h3>
+            <ul id="upcoming-list" class="event-list"></ul>
+          </section>
+          <section class="panel-card">
+            <h3>Start this many days before</h3>
+            <div id="lead-times" class="lead-times"></div>
+          </section>
+        </aside>
+      </div>
+
+      <section class="panel-card all-items">
+        <h3>All deadlines</h3>
+        <div id="item-list" class="item-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Add / edit dialog -->
+  <dialog id="editor" class="editor">
+    <form id="editor-form" method="dialog">
+      <h2 id="editor-title">Add deadline</h2>
+      <div class="form-grid">
+        <label class="span-2">Name<input name="name" required placeholder="Summer Research Fellowship"></label>
+        <label>Deadline<input name="deadline" type="date" required></label>
+        <label>Category<input name="category" placeholder="Internship" list="category-options"></label>
+        <label>Location<input name="location" placeholder="Boston, MA" list="location-options"></label>
+        <label>Pay ($/hr)<input name="pay" type="number" min="0" step="0.01" placeholder="Leave blank if unknown"></label>
+        <label class="span-2">Link<input name="link" type="url" placeholder="https://"></label>
+        <label class="span-2">Blurb<textarea name="blurb" rows="2" placeholder="A short note"></textarea></label>
+      </div>
+      <datalist id="category-options"></datalist>
+      <datalist id="location-options"></datalist>
+
+      <fieldset class="requirements">
+        <legend>Requirements</legend>
+        <div id="requirement-rows"></div>
+        <button type="button" id="add-requirement" class="text-button">+ Add requirement</button>
+      </fieldset>
+
+      <div class="editor-actions">
+        <button type="button" id="cancel-edit">Cancel</button>
+        <button type="submit" class="primary-button">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="script.js"></script>
+  <script src="calendar.js"></script>
+</body>
+</html>
